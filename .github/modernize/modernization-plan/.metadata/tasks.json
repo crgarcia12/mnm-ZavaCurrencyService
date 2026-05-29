@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Tasks template for modernization plan. Generate this file alongside plan.md to track individual migration tasks.",
+  "tasks": [
+    {
+      "type": "transform",
+      "id": "001-transform-migrate-sql-to-azure-sql",
+      "description": "Migrate SQL connectivity and application configuration to Azure-ready patterns.",
+      "reason": "Assessment findings indicate SQL connection and configuration patterns that are not cloud-ready.",
+      "requirements": "Address assessment issues: SQL database connection detected, System.Data.SqlClient dependency detected, and connection strings without configuration builders detected by migrating data access usage to Azure SQL Database and using managed identity-based access with externalized configuration.",
+      "dependencies": [],
+      "skills": [
+        {
+          "name": "migration-azure-sql-database",
+          "location": "builtin"
+        },
+        {
+          "name": "migration-managed-identity",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "security",
+      "id": "002-security-cve-remediation",
+      "description": "Scan dependencies for known CVEs and remediate discovered vulnerabilities.",
+      "reason": "Security validation is required in every modernization plan before deployment.",
+      "requirements": "Upgrade vulnerable dependencies to patched versions, document major upgrade risk if required, and verify build and test execution after remediation.",
+      "dependencies": [
+        "001-transform-migrate-sql-to-azure-sql"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "deployment",
+      "id": "003-deployment-azure-container-apps",
+      "description": "Deploy the modernized service to Azure Container Apps.",
+      "reason": "Cloud deployment is needed to run the modernized service on Azure.",
+      "requirements": "Containerize and deploy the application to Azure Container Apps using existing repository assets and updated cloud configuration.",
+      "dependencies": [
+        "002-security-cve-remediation"
+      ],
+      "skills": [
+        {
+          "name": "azcli-containerapp-deploy",
+          "location": "builtin"
+        }
+      ],
+      "targetAzureService": "Azure Container Apps",
+      "resourceStatus": "existing resource",
+      "deploymentTool": "bicep"
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan",
+    "projectName": "ZavaCurrencyService",
+    "language": "dotnet",
+    "createdAt": "2026-05-29T00:32:58.722Z",
+    "version": "1.0"
+  }
+}
