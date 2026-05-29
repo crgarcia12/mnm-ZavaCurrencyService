@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assessment - ZavaCurrencyService</title>
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-card: #f8f9fa;
+  --bg-page: #f0f1f3;
+  --text-primary: #24292f;
+  --text-secondary: #57606a;
+  --text-muted: #6b7280;
+  --border-color: #d0d7de;
+  --border-light: #e1e4e8;
+  --link-color: #2563eb;
+  --color-mandatory: #E3008C;
+  --color-potential: #637CEF;
+  --color-optional: #A19F9D;
+  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-family); font-size: 13px; color: var(--text-primary); background: var(--bg-primary); line-height: 1.5; margin: 0; padding: 0; }
+a { color: var(--link-color); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Page layout ───────────────────────────────────────────── */
+.main { margin: 0; padding: 24px 32px; background: var(--bg-primary); }
+.back-link { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; display: block; }
+h1 { font-weight: 600; font-size: 20px; color: var(--text-primary); margin-bottom: 20px; }
+
+/* ── Report cards (matches VS Code .vscode-report-card) ──── */
+.report-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 12px; margin-bottom: 20px; }
+.report-card h2 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-primary); }
+.report-card-body { margin-top: 16px; }
+
+/* ── Component Information (two-column) ────────────────── */
+.app-info-container { display: flex; gap: 8px; flex-wrap: wrap; }
+.app-info-column { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.app-info-row { display: flex; align-items: baseline; }
+.app-info-label { width: 136px; flex-shrink: 0; font-weight: 600; color: var(--text-primary); }
+.app-info-value { flex: 1; color: var(--text-primary); }
+
+/* ── Issue Summary (pie charts + legend) ─────────────────── */
+.cards-container { display: flex; align-items: stretch; gap: 20px; flex-wrap: wrap; }
+.issue-summary-card { flex: 2; }
+.domain-summary-container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-around; }
+.domain-summary-item { flex: 1; min-width: 120px; text-align: center; padding: 0 16px; border-right: 1px solid var(--border-light); }
+.domain-summary-item:last-child { border-right: none; }
+.domain-summary-item h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 8px; }
+.domain-summary-item .count { font-size: 12px; color: var(--text-secondary); }
+.criticality-legend { display: flex; flex-wrap: wrap; gap: 15px; padding-top: 12px; justify-content: center; }
+.criticality-legend .legend-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.legend-swatch { display: inline-block; width: 1em; height: 1em; border-radius: 2px; }
+
+/* ── Issue list tables ───────────────────────────────────── */
+.issue-section { margin-top: 20px; }
+.issue-section h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.issue-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 600px; }
+.issue-table th { text-align: left; text-transform: uppercase; font-weight: 600; font-size: calc(13px * 0.875); padding: 6px 8px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); color: var(--text-secondary); position: sticky; top: 0; z-index: 1; }
+.issue-table td { padding: 12px 8px; border-bottom: 1px solid var(--border-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.col-issue { width: 55%; }
+.col-criticality { width: 25%; }
+.col-storypoint { width: 20%; }
+
+/* ── Target dropdown ─────────────────────────────────────── */
+.target-select-container { margin: 4px 0 16px 0; display: flex; align-items: center; gap: 8px; }
+.target-select-container label { font-weight: 600; color: var(--text-primary); font-size: 14px; }
+.target-select-container select { font-family: var(--font-family); font-size: 13px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
+
+/* ── Filter bar ──────────────────────────────────────────── */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 8px 0; align-items: center; }
+.multi-select { position: relative; display: inline-block; min-width: 140px; }
+.multi-select-btn { font-family: var(--font-family); font-size: 13px; padding: 4px 24px 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; width: 100%; text-align: left; position: relative; white-space: nowrap; }
+.multi-select-btn::after { content: '\25BE'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-secondary); }
+.multi-select-dropdown { display: none; position: absolute; top: 100%; left: 0; min-width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; margin-top: 2px; }
+.multi-select.open .multi-select-dropdown { display: block; }
+.multi-select-option { display: flex; align-items: center; gap: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.multi-select-option:hover { background: var(--bg-secondary); }
+.multi-select-option input[type=checkbox] { margin: 0; cursor: pointer; }
+.clear-filters { font-size: 12px; color: var(--link-color); cursor: pointer; margin-left: 4px; }
+
+/* ── Criticality labels (colored square + text) ──────────── */
+.crit-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.crit-square { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.crit-square-mandatory { background: var(--color-mandatory); }
+.crit-square-potential { background: var(--color-potential); }
+.crit-square-optional { background: var(--color-optional); }
+
+/* ── Expandable rows ─────────────────────────────────────── */
+.expand-btn { background: none; border: none; cursor: pointer; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 11px; transition: transform 0.15s; padding: 0; vertical-align: middle; flex-shrink: 0; }
+.expand-btn.open { transform: rotate(90deg); }
+.issue-title-cell { display: flex; align-items: center; gap: 4px; }
+.detail-row td { padding: 0; border-bottom: 1px solid var(--border-light); white-space: normal; overflow: visible; text-overflow: clip; }
+.detail-content { display: flex; gap: 0; padding: 8px 8px 8px 32px; min-width: 0; }
+.file-list { flex: 0 0 50%; min-width: 0; overflow: hidden; }
+.file-list table { width: 100%; border-collapse: collapse; }
+.file-list th { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: left; height: 32px; }
+.file-list td { font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+.file-list .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; display: block; }
+.file-list .position { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.explanation-panel { flex: 1; padding-left: 16px; min-width: 0; overflow-wrap: break-word; word-wrap: break-word; }
+.explanation-panel h4 { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 0; border-bottom: 1px solid var(--border-color); height: 32px; margin: 0; }
+.explanation-panel p { font-size: 13px; padding: 8px 0; color: var(--text-primary); line-height: 1.6; white-space: normal; word-break: break-word; }
+
+/* ── Experimental badge ──────────────────────────────────── */
+.badge-experimental { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #fef9c3; color: #854d0e; vertical-align: middle; margin-left: 8px; cursor: default; }
+
+/* ── Footer ──────────────────────────────────────────────── */
+.footer { text-align: center; margin-top: 24px; color: var(--text-muted); font-size: 13px; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 800px) {
+  .main { padding: 16px; }
+  .app-info-container { flex-direction: column; }
+  .domain-summary-container { flex-direction: column; }
+  .domain-summary-item { border-right: none; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; }
+  .detail-content { flex-direction: column; }
+  .file-list { flex: none; width: 100%; }
+  .explanation-panel { padding-left: 0; padding-top: 8px; }
+}
+/* ── Tab navigation ──────────────────────────────────────── */
+.tab-nav { display: flex; gap: 0; border-bottom: 1px solid var(--border-color); margin-bottom: 28px; flex-wrap: wrap; }
+.tab-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 18px; font-size: 13px; font-family: var(--font-family); color: var(--text-secondary); cursor: pointer; margin-bottom: -1px; white-space: nowrap; position: relative; }
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { color: var(--link-color); border-bottom-color: var(--link-color); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Tooltip on tab ──────────────────────────────────────── */
+.tab-btn[data-tooltip]::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #24292f; color: #ffffff; font-size: 12px; font-weight: 400; padding: 6px 10px; border-radius: 4px; white-space: normal; width: max-content; max-width: 260px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 100; }
+.tab-btn[data-tooltip]:hover::after { opacity: 1; }
+
+/* ── Fact content — prose column ─────────────────────────── */
+.fact-content { max-width: 860px; margin: 0 auto; line-height: 1.75; color: var(--text-primary); font-size: 14px; }
+.fact-content h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px 0; color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h1 + p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
+.fact-content h2 { font-size: 17px; font-weight: 700; margin: 36px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h3 { font-size: 14px; font-weight: 700; margin: 24px 0 8px 0; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; color: var(--text-secondary); }
+.fact-content p { margin: 10px 0; color: var(--text-primary); }
+.fact-content ul, .fact-content ol { margin: 10px 0 10px 22px; }
+.fact-content li { margin: 5px 0; }
+.fact-content a { color: var(--link-color); }
+.fact-content a:hover { text-decoration: underline; }
+
+/* ── Fact tables ─────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.fact-content table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+.fact-content thead { background: var(--bg-card); }
+.fact-content th { text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 14px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+.fact-content td { padding: 9px 14px; border-bottom: 1px solid var(--border-light); vertical-align: top; color: var(--text-primary); }
+.fact-content tr:last-child td { border-bottom: none; }
+.fact-content tbody tr:hover { background: #f6f8fa; }
+
+/* ── Fact code ───────────────────────────────────────────── */
+.fact-content code { font-family: var(--font-mono); font-size: 12px; background: #f0f1f3; padding: 2px 6px; border-radius: 4px; color: #c7254e; }
+.fact-content pre { background: #f6f8fa; border: 1px solid var(--border-light); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 14px 0; }
+.fact-content pre code { background: none; color: var(--text-primary); padding: 0; border-radius: 0; }
+.fact-content hr { border: none; border-top: 1px solid var(--border-light); margin: 28px 0; }
+.fact-content strong { font-weight: 600; }
+.fact-content em { font-style: italic; }
+.fact-content blockquote { border-left: 3px solid var(--border-color); margin: 12px 0; padding: 4px 16px; color: var(--text-secondary); }
+.fact-unavailable { padding: 32px 0; }
+.fact-unavailable h3 { font-size: 16px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: 0; margin: 0 0 12px 0; }
+.fact-unavailable p { margin: 0 0 8px 0; color: var(--text-secondary); }
+.fact-unavailable ol, .fact-unavailable ul { margin: 0 0 0 22px; color: var(--text-primary); }
+.fact-unavailable li { margin: 6px 0; }
+
+/* ── Mermaid diagram card ─────────────────────────────────── */
+.mermaid { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 8px; padding: 24px 16px; margin: 20px 0; overflow-x: auto; text-align: center; cursor: pointer; position: relative; }
+.mermaid:hover { border-color: var(--border-color); }
+.mermaid svg { max-width: 100%; height: auto !important; display: inline-block; }
+.mermaid-zoom-hint { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--text-muted); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.mermaid:hover .mermaid-zoom-hint { opacity: 1; }
+
+/* ── Diagram lightbox ────────────────────────────────────── */
+.diagram-lightbox { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; cursor: zoom-out; padding: 48px 32px; }
+.diagram-lightbox.open { display: flex; }
+.diagram-lightbox-inner { background: #ffffff; border-radius: 10px; padding: 32px; width: 88vw; max-height: 88vh; overflow: hidden; cursor: default; box-shadow: 0 24px 64px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; }
+.diagram-lightbox-inner svg { width: 100% !important; height: auto !important; max-height: 76vh; display: block; }
+.diagram-lightbox-close { position: fixed; top: 20px; right: 24px; background: #ffffff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 1001; }
+.diagram-lightbox-close:hover { background: var(--bg-card); }
+.diagram-lightbox-hint { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; padding: 6px 14px; border-radius: 20px; pointer-events: none; white-space: nowrap; z-index: 1001; }
+</style>
+<script>
+window.__mermaidPending = [];
+window.__mermaidReady = false;
+window.__renderMermaidIn = function(container) {
+  if (container) { window.__mermaidPending.push(container); }
+};
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'default', flowchart: { useMaxWidth: true }, sequence: { useMaxWidth: true } });
+
+window.__renderMermaidIn = function(container) {
+  var nodes = container ? container.querySelectorAll('.mermaid:not([data-processed])') : [];
+  if (nodes.length > 0) {
+    mermaid.run({ nodes: Array.from(nodes) }).then(function() {
+      nodes.forEach(function(node) {
+        if (!node.querySelector('.mermaid-zoom-hint')) {
+          var hint = document.createElement('span');
+          hint.className = 'mermaid-zoom-hint';
+          hint.textContent = 'Click to expand';
+          node.appendChild(hint);
+        }
+      });
+    });
+  }
+};
+
+var drained = new Set();
+(window.__mermaidPending || []).forEach(function(c) {
+  if (!drained.has(c)) { drained.add(c); window.__renderMermaidIn(c); }
+});
+window.__mermaidPending = [];
+window.__mermaidReady = true;
+
+function renderActivePanels() {
+  document.querySelectorAll('.tab-panel.active').forEach(function(p) {
+    if (!drained.has(p)) { drained.add(p); window.__renderMermaidIn(p); }
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderActivePanels);
+} else {
+  renderActivePanels();
+}
+</script>
+</head><body>
+<div id="diagram-lightbox" class="diagram-lightbox" role="dialog" aria-modal="true">
+  <button class="diagram-lightbox-close" id="diagram-lightbox-close" aria-label="Close">&#x2715;</button>
+  <div class="diagram-lightbox-hint">Scroll to zoom &nbsp;&middot;&nbsp; Drag to pan &nbsp;&middot;&nbsp; Double-click to reset</div>
+  <div class="diagram-lightbox-inner" id="diagram-lightbox-inner"></div>
+</div>
+<div class="main">
+<h1>ZavaCurrencyService</h1>
+<div class="report-card">
+  <h2>Component Information</h2>
+  <div class="report-card-body">
+    <div class="app-info-container">
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Component Name</span><span class="app-info-value">ZavaCurrencyService</span></div>
+        <div class="app-info-row"><span class="app-info-label">Effort</span><span class="app-info-value" id="effort-display">S (total story points: 12)</span></div>
+      </div>
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Build Tools</span><span class="app-info-value">MSBuild</span></div>
+        <div class="app-info-row"><span class="app-info-label">Frameworks</span><span class="app-info-value">.NETFramework,Version=v4.8</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="tab-issues" data-tooltip="Issues detected in the source code">Issues</button>
+  <button class="tab-btn" data-tab="tab-arch" data-tooltip="How the app&#x27;s layers connect — from UI to data.">Architecture</button>
+  <button class="tab-btn" data-tab="tab-api" data-tooltip="Endpoints exposed by this app and how services communicate.">API Contracts</button>
+  <button class="tab-btn" data-tab="tab-config" data-tooltip="Environment settings, runtime profiles, and deployment manifests.">Configuration</button>
+  <button class="tab-btn" data-tab="tab-workflows" data-tooltip="Domain entities and the core flows users move through.">Business Workflows</button>
+  <button class="tab-btn" data-tab="tab-deps" data-tooltip="Libraries and frameworks this app depends on, grouped by category.">Dependencies</button>
+  <button class="tab-btn" data-tab="tab-data" data-tooltip="Database schema, entity relationships, and persistence behavior.">Data Model</button>
+</nav>
+<div id="tab-issues" class="tab-panel active">
+<div class="target-select-container">
+  <label for="target-select">Target Compute Service:</label>
+  <select id="target-select" onchange="onTargetChange(this.value)">
+    <option value="AppService.Windows">Azure App Service</option>
+    <option value="AppService.Linux">Azure Kubernetes Service</option>
+    <option value="AKS.Linux">Azure Container Apps</option>
+    <option value="AKS.Windows">Azure App Service Container</option>
+    <option value="ACA">Azure App Service Managed Instance</option>
+  </select>
+</div>
+<div class="report-card">
+  <h2>Issue Summary</h2>
+  <div class="report-card-body">
+    <div class="domain-summary-container" id="donut-container">
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-potential)" stroke-width="15" stroke-dasharray="53.48 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="163.43 219.91" stroke-dashoffset="-54.98"/>
+</svg>
+
+        <h3>Cloud Readiness</h3>
+        <div class="count">4 issues</div>
+      </div>
+    </div>
+    <div class="criticality-legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-mandatory)"></span>Mandatory</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-potential)"></span>Potential</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-optional)"></span>Optional</div>
+    </div>
+  </div>
+</div>
+<div class="filter-bar" id="filter-bar">
+  <div class="multi-select" id="criticality-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('criticality-ms')">Criticality</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="potential" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Potential</label>
+      <label class="multi-select-option"><input type="checkbox" value="optional" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Optional</label>
+    </div>
+  </div>
+  <a class="clear-filters" href="javascript:void(0)" onclick="clearAllFilters()">Clear all</a>
+</div>
+<div class="issue-section" data-domain="cloud-readiness">
+  <h2>Cloud Readiness</h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="potential" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;potential&quot;}}' data-default-effort="3" data-default-severity="potential" data-rule="Database.0002" onclick="toggleRow('row-cloudreadiness-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-0">&#x276F;</button> SQL database connection detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="workspace/crgarcia12/mnm-ZavaCurrencyService/web.config">workspace/crgarcia12/mnm-ZavaCurrencyService/web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>SQL database connection detected.</p><p>Ensure the database is available/reachable on Azure.</p><p>If it is not, there are multiple ways you can move your data to Azure:<br/>    1. Migrate to Azure SQL Database.<br/>    2. Consider Azure SQL Managed Instance if you need features that are not available in Azure SQL Database and you don’t want to use a VM.<br/>    3. Migrate your database servers directly to SQL Server on Azure VMs.</p><p>To assess database migration effort, you can use Azure Migrate tool, see the link below.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;mandatory&quot;}}' data-default-effort="3" data-default-severity="optional" data-rule="Security.0003" onclick="toggleRow('row-cloudreadiness-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-1">&#x276F;</button> Hardcoded sensitive data detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="workspace/crgarcia12/mnm-ZavaCurrencyService/DbConfig.cs">workspace/crgarcia12/mnm-ZavaCurrencyService/DbConfig.cs</span></td><td><span class="position">Line 22</span></td></tr>
+            <tr><td><span class="file-path" title="workspace/crgarcia12/mnm-ZavaCurrencyService/DbConfig.cs">workspace/crgarcia12/mnm-ZavaCurrencyService/DbConfig.cs</span></td><td><span class="position">Line 13</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Hardcoded sensitive data detected.</p><p>If you are targeting Managed Instance on Azure App Service, externalize secrets to Key Vault/App Configuration; use managed identity instead of passwords or embedded connection strings.</p><p>While if targeting other Azure compute services:</p><p>Avoid placing sensitive data such as passwords, ids, tokens etc., directly in config files and code since it compromises the security of your application.</p><p>Use Azure App Configuration or Azure KeyVault to store secrets.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;}}' data-default-effort="3" data-default-severity="optional" data-rule="Database.0003" onclick="toggleRow('row-cloudreadiness-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-2">&#x276F;</button> System.Data.SqlClient dependency detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="workspace/crgarcia12/mnm-ZavaCurrencyService/web.config">workspace/crgarcia12/mnm-ZavaCurrencyService/web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>System.Data.SqlClient dependency is detected.</p><p>While System.Data.SqlClient will work in Azure, the newer Microsoft.Data.SqlClient package is the primary .NET SQL client moving forward and receiving the latest features. For example, Microsoft.Data.SqlClient easily allows use of Azure Managed Identity from a connection string.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{&quot;AppService.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppService.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AKS.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;ACA&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Linux&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceContainer.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;},&quot;AppServiceManagedInstance.Windows&quot;:{&quot;effort&quot;:3,&quot;severity&quot;:&quot;optional&quot;}}' data-default-effort="3" data-default-severity="optional" data-rule="Security.0002" onclick="toggleRow('row-cloudreadiness-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-3">&#x276F;</button> Connection strings without configuration builders detected</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="workspace/crgarcia12/mnm-ZavaCurrencyService/web.config">workspace/crgarcia12/mnm-ZavaCurrencyService/web.config</span></td><td><span class="position"></span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Connection strings without configuration builders detected.  </p><p> Keeping connection strings directly in the app is not the best practice and might introduce security risks, increased maintenance, scalability challenges or compliance standards (such as PCI DSS, GDPR, etc.). </p><p> Instead, it is recommended to use configuration builders to get secrets from secure sources in Azure environment.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</div><!-- #tab-issues -->
+<div id="tab-arch" class="tab-panel">
+  <div class="fact-content"><h1 id="architecture-diagram">Architecture Diagram</h1>
+<p>ZavaCurrencyService is a .NET Framework 4.8 WCF (Windows Communication Foundation) service that provides currency exchange rate lookups and amount conversions, backed by a SQL Server database.</p>
+<h2 id="application-architecture">Application Architecture</h2>
+<div class="mermaid">
+flowchart TD
+    subgraph Client["Client Layer"]
+        WCFClient["WCF / SOAP Clients"]
+        HTTPClient["HTTP Clients"]
+    end
+    subgraph App["Application Layer - .NET Framework 4.8"]
+        WCF["WCF Service - basicHttpBinding"]
+        Health["Health Endpoint - IHttpHandler"]
+        SvcImpl["CurrencyService - Business Logic"]
+    end
+    subgraph DataAccess["Data Access Layer"]
+        DbCfg["DbConfig - Connection String Builder"]
+        ADO["ADO.NET - SqlConnection / SqlCommand"]
+    end
+    subgraph Data["Data Layer"]
+        SQL[("SQL Server - ZavaBankDB")]
+    end
+    subgraph Config["Configuration"]
+        WebCfg["web.config - WCF bindings, connection strings"]
+        EnvVars["Environment Variables - DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD"]
+    end
+
+    WCFClient -->|"SOAP over HTTP"| WCF
+    HTTPClient -->|"GET /health"| Health
+    WCF -->|"delegates"| SvcImpl
+    SvcImpl -->|"builds connection"| DbCfg
+    DbCfg -->|"reads"| WebCfg
+    DbCfg -->|"overrides with"| EnvVars
+    DbCfg -->|"provides connection string"| ADO
+    ADO -->|"SQL queries"| SQL
+</div>
+<h3 id="technology-stack-summary">Technology Stack Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Layer</th><th>Technology</th><th>Version</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr><td>Service Contract</td><td>WCF (Windows Communication Foundation)</td><td>.NET Framework 4.8</td><td>SOAP/HTTP service endpoint via basicHttpBinding</td></tr>
+<tr><td>Business Logic</td><td>C# / .NET Framework</td><td>4.8</td><td>Currency rate lookup, conversion, normalization</td></tr>
+<tr><td>Data Access</td><td>ADO.NET</td><td>.NET Framework 4.8</td><td>Direct SQL queries via SqlConnection/SqlCommand</td></tr>
+<tr><td>Health Check</td><td>ASP.NET IHttpHandler</td><td>.NET Framework 4.8</td><td>Lightweight liveness probe at /health</td></tr>
+<tr><td>Data Storage</td><td>SQL Server</td><td>Compatible with SQL Server</td><td>Stores currency pairs and exchange rates</td></tr>
+<tr><td>Configuration</td><td>web.config + Environment Variables</td><td>—</td><td>Connection string and WCF service configuration</td></tr>
+</tbody></table></div>
+<h3 id="data-storage-external-services">Data Storage & External Services</h3>
+<p>The service relies on a single SQL Server database (<code>ZavaBankDB</code>) that stores two key tables: <code>CurrencyPairs</code> (active base/quote currency pairs) and <code>ExchangeRates</code> (mid-rates with effective dates and optional expiry dates). Database connectivity is configured via <code>web.config</code> connection strings with an override mechanism using five environment variables (<code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>), enabling container-friendly deployment. There are no external HTTP APIs, message brokers, or caching layers.</p>
+<h3 id="key-architectural-decisions">Key Architectural Decisions</h3>
+<ul>
+<li><strong>WCF with basicHttpBinding</strong>: The service exposes a SOAP endpoint using <code>basicHttpBinding</code>, a classic .NET Framework integration pattern requiring IIS or self-hosting on Windows.</li>
+<li><strong>Direct ADO.NET data access</strong>: Data retrieval uses raw <code>SqlConnection</code>/<code>SqlCommand</code> without an ORM or repository abstraction, with parameterized queries to prevent SQL injection.</li>
+<li><strong>Environment variable–based configuration override</strong>: <code>DbConfig</code> checks environment variables before falling back to <code>web.config</code>, enabling containerized deployment without modifying the config file.</li>
+</ul>
+<h2 id="component-relationships">Component Relationships</h2>
+<div class="mermaid">
+flowchart LR
+    subgraph Presentation["Presentation / Endpoint"]
+        WCFEndpoint["WCF Endpoint - ICurrencyService"]
+        HealthEndpoint["HealthHandler - GET /health"]
+    end
+    subgraph Business["Business Logic"]
+        CurrSvc["CurrencyService"]
+    end
+    subgraph Contract["Service Contract / DTOs"]
+        ICS["ICurrencyService - ServiceContract"]
+        CRD["CurrencyRateData - DataContract"]
+    end
+    subgraph DataAccess["Data Access"]
+        DbCfg["DbConfig"]
+        ADO["ADO.NET SqlClient"]
+    end
+
+    WCFEndpoint -->|"implements"| ICS
+    ICS -->|"implemented by"| CurrSvc
+    CurrSvc -->|"returns"| CRD
+    CurrSvc -->|"gets connection string"| DbCfg
+    CurrSvc -->|"queries via"| ADO
+    DbCfg -->|"provides connection string to"| ADO
+    HealthEndpoint -.->|"independent liveness check"| WCFEndpoint
+</div>
+<h3 id="component-inventory">Component Inventory</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Layer</th><th>Type</th><th>Responsibility</th>
+</tr></thead><tbody>
+<tr><td>ICurrencyService</td><td>Service Contract</td><td>WCF ServiceContract interface</td><td>Defines GetRate, GetSupportedCurrencies, ConvertAmount operations</td></tr>
+<tr><td>CurrencyService</td><td>Business Logic</td><td>WCF Service implementation</td><td>Implements currency rate lookup, normalization, and amount conversion</td></tr>
+<tr><td>CurrencyRateData</td><td>DTO</td><td>DataContract class</td><td>Serializable data transfer object for exchange rate results</td></tr>
+<tr><td>DbConfig</td><td>Data Access</td><td>Static configuration helper</td><td>Builds SQL Server connection string from environment variables or web.config</td></tr>
+<tr><td>HealthHandler</td><td>Presentation</td><td>IHttpHandler</td><td>Responds with "OK" to GET /health for liveness probing</td></tr>
+</tbody></table></div></div>
+</div>
+<div id="tab-api" class="tab-panel">
+  <div class="fact-content"><h1 id="api-service-communication-contracts">API & Service Communication Contracts</h1>
+<p>ZavaCurrencyService exposes a single WCF SOAP service with three operations over basicHttpBinding, plus a lightweight HTTP health endpoint, with no API gateway, message broker, or inter-service communication.</p>
+<h2 id="service-catalog">Service Catalog</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Port</th><th>Category</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr><td>ZavaCurrencyService (WCF)</td><td>80 (IIS-hosted, configurable)</td><td>Business</td><td>SOAP-based currency exchange rate lookup and conversion service</td></tr>
+<tr><td>Health Endpoint</td><td>80 (same host)</td><td>Observability</td><td>Liveness probe returning "OK" at GET /health</td></tr>
+</tbody></table></div>
+<h2 id="api-endpoints-inventory">API Endpoints Inventory</h2>
+<h3 id="wcf-soap-operations-system-servicemodel">WCF / SOAP Operations (System.ServiceModel)</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Operation</th><th>Binding</th><th>Request Parameters</th><th>Response Type</th>
+</tr></thead><tbody>
+<tr><td>CurrencyService</td><td>GetRate</td><td>basicHttpBinding (SOAP)</td><td><code>fromCurrency</code> (string), <code>toCurrency</code> (string)</td><td><code>CurrencyRateData</code></td></tr>
+<tr><td>CurrencyService</td><td>GetSupportedCurrencies</td><td>basicHttpBinding (SOAP)</td><td>—</td><td><code>string[]</code></td></tr>
+<tr><td>CurrencyService</td><td>ConvertAmount</td><td>basicHttpBinding (SOAP)</td><td><code>amount</code> (decimal), <code>fromCurrency</code> (string), <code>toCurrency</code> (string)</td><td><code>decimal</code></td></tr>
+</tbody></table></div>
+<h3 id="http-endpoints">HTTP Endpoints</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Method</th><th>Path</th><th>Request Type</th><th>Response Type</th>
+</tr></thead><tbody>
+<tr><td>HealthHandler</td><td>GET</td><td>/health</td><td>—</td><td><code>text/plain</code> "OK" (200)</td></tr>
+<tr><td>WCF Metadata</td><td>GET</td><td>/CurrencyService.svc?wsdl</td><td>—</td><td>WSDL XML (SOAP metadata)</td></tr>
+</tbody></table></div>
+<h2 id="management-observability-endpoints">Management & Observability Endpoints</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Endpoint</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>HealthHandler</td><td>GET /health</td><td>Returns "OK" plain text; accessible to all users (anonymous allowed via web.config authorization)</td></tr>
+<tr><td>WCF WSDL</td><td>GET /CurrencyService.svc?wsdl</td><td>Auto-generated WSDL enabled by <code>serviceMetadata httpGetEnabled="true"</code> in web.config</td></tr>
+</tbody></table></div>
+<p>No custom metrics, telemetry agents, Prometheus exporters, or Application Insights instrumentation are configured.</p>
+<h2 id="dtos-contracts">DTOs & Contracts</h2>
+<p><strong><code>CurrencyRateData</code></strong> is the sole DTO. It is a WCF <code>[DataContract]</code> class (not immutable — mutable C# class with <code>{ get; set; }</code> properties) used as the response type for the <code>GetRate</code> operation. It carries exchange rate result data. For field-level details, see <code>data-architecture.md</code>.</p>
+<p>No OpenAPI/Swagger specification, protobuf <code>.proto</code> files, or GraphQL schemas are present. Serialization is handled by the WCF <code>DataContractSerializer</code> (part of <code>System.Runtime.Serialization</code>), which is configured implicitly through <code>[DataContract]</code> and <code>[DataMember]</code> attributes.</p>
+<h2 id="communication-patterns">Communication Patterns</h2>
+<p><strong>Synchronous only</strong>: All client interactions are synchronous SOAP/HTTP calls over <code>basicHttpBinding</code>. There is no asynchronous messaging, event-driven communication, message broker, or pub/sub infrastructure.</p>
+<p><strong>No inter-service communication</strong>: ZavaCurrencyService is a standalone service that communicates only with its SQL Server database (direct ADO.NET <code>SqlConnection</code>). It does not call any other internal or external HTTP services.</p>
+<p><strong>No resilience patterns</strong>: There are no circuit breakers, retry policies, timeouts, or bulkhead configurations applied to either the WCF service layer or the database connection. SQL connection failures propagate directly as unhandled exceptions or <code>FaultException</code>.</p>
+<p><strong>No service discovery</strong>: The service is hosted on IIS and accessed via a static URL. No Kubernetes DNS, Consul, or Eureka registration is present.</p>
+<p><strong>Security posture</strong>: No authentication or authorization is configured for the WCF endpoint — the <code>basicHttpBinding</code> endpoint is publicly accessible with no credential requirements. The <code>/health</code> endpoint is explicitly set to allow anonymous access in <code>web.config</code>. No TLS/HTTPS is enforced at the application level (would depend on IIS binding configuration). WCF service debug mode is enabled (<code>includeExceptionDetailInFaults="true"</code>), which exposes stack traces to callers in fault responses — a security concern in production.</p>
+<h2 id="service-technology-matrix">Service Technology Matrix</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Web Framework</th><th>Data Access</th><th>Discovery</th><th>Gateway</th><th>Health Check</th><th>Cache</th><th>Metrics</th>
+</tr></thead><tbody>
+<tr><td>ZavaCurrencyService</td><td>WCF basicHttpBinding (.NET Framework 4.8)</td><td>ADO.NET SqlClient</td><td>None</td><td>None</td><td>GET /health (plain text)</td><td>None</td><td>None</td></tr>
+</tbody></table></div>
+<h2 id="service-communication-sequence">Service Communication Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant Client as "SOAP Client"
+    participant WCF as "CurrencyService (WCF)"
+    participant DB as "SQL Server - ZavaBankDB"
+
+    Client->>WCF: GetRate(fromCurrency, toCurrency)
+    WCF->>WCF: NormalizeCurrency(from), NormalizeCurrency(to)
+    WCF->>DB: SELECT exchange rate WHERE BaseCurrency=@From AND QuoteCurrency=@To
+    alt Rate found
+        DB-->>WCF: Row (BaseCurrency, QuoteCurrency, MidRate, Source, EffectiveDate)
+        WCF-->>Client: CurrencyRateData response
+    else No rate found
+        DB-->>WCF: Empty result set
+        WCF-->>Client: FaultException("No exchange rate found")
+    end
+
+    Client->>WCF: ConvertAmount(amount, fromCurrency, toCurrency)
+    WCF->>WCF: Validate amount >= 0
+    WCF->>WCF: GetRate(fromCurrency, toCurrency)
+    WCF->>DB: SELECT exchange rate
+    DB-->>WCF: Rate row
+    WCF->>WCF: Round(amount x rate, 4)
+    WCF-->>Client: decimal result
+
+    Client->>WCF: GetSupportedCurrencies()
+    WCF->>DB: SELECT DISTINCT CurrencyCode FROM CurrencyPairs WHERE IsActive=1
+    DB-->>WCF: List of currency codes
+    WCF-->>Client: string[] currencies
+</div></div>
+</div>
+<div id="tab-config" class="tab-panel">
+  <div class="fact-content"><h1 id="configuration-externalized-settings-inventory">Configuration & Externalized Settings Inventory</h1>
+<p>ZavaCurrencyService uses two configuration sources — <code>web.config</code> and runtime environment variables — with no profiles, feature flags, external config server, or secret management infrastructure.</p>
+<h2 id="configuration-sources">Configuration Sources</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Source</th><th>Type</th><th>Path/Location</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>web.config</td><td>XML application config</td><td><code>/web.config</code></td><td>Primary config: WCF service model, ASP.NET settings, fallback connection string</td></tr>
+<tr><td>Environment Variables</td><td>OS / container env</td><td>Runtime (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD)</td><td>Override the <code>web.config</code> connection string when all five are set</td></tr>
+<tr><td>Dockerfile</td><td>Container build config</td><td><code>/Dockerfile</code></td><td>Defines base image (mono:6.12), build steps, and container runtime (xsp4 on port 8080)</td></tr>
+</tbody></table></div>
+<p>No Spring Cloud Config, Azure App Configuration, AWS AppConfig, Consul KV, HashiCorp Vault, or Azure KeyVault integration is present.</p>
+<h2 id="build-profiles">Build Profiles</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation</th><th>Purpose</th><th>Key Dependencies/Plugins</th>
+</tr></thead><tbody>
+<tr><td>Debug (csproj)</td><td>Default (MSBuild <code>Configuration</code> property)</td><td>Development build with debug symbols</td><td><code><compilation debug="true" /></code> in web.config</td></tr>
+<tr><td>Release (csproj)</td><td>Manual (<code>-p:Configuration=Release</code>)</td><td>Production-optimized build</td><td>Standard MSBuild Release defaults</td></tr>
+<tr><td>Mono (Dockerfile)</td><td>Dockerfile <code>RUN mcs ...</code></td><td>Cross-platform Linux build using Mono Compiler Service</td><td><code>mono:6.12</code> base image; <code>mcs</code> C# compiler; <code>xsp4</code> web server</td></tr>
+</tbody></table></div>
+<p>No Maven, Gradle, or npm build profiles. The <code>.csproj</code> file uses old-style MSBuild format (ToolsVersion="4.0") without SDK-style profiles.</p>
+<h2 id="runtime-profiles">Runtime Profiles</h2>
+<p>No ASP.NET Core environment profiles (<code>ASPNETCORE_ENVIRONMENT</code>) or profile-specific config files (<code>appsettings.Development.json</code>, <code>appsettings.Production.json</code>) are present. The project targets .NET Framework 4.8 (or Mono 6.12 in Docker), which does not support <code>IConfiguration</code> profile-based overrides natively.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation Method</th><th>Config Files</th><th>Key Overrides</th>
+</tr></thead><tbody>
+<tr><td>Default (IIS/IIS Express)</td><td>Default; no explicit profile</td><td>web.config</td><td>Uses <code>ZavaBankDb</code> connection string from web.config</td></tr>
+<tr><td>Container (Mono/xsp4)</td><td>Docker container ENV vars present</td><td>web.config + environment variables</td><td>DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD override the web.config connection string when all five are populated</td></tr>
+</tbody></table></div>
+<h2 id="properties-inventory">Properties Inventory</h2>
+<h3 id="zavacurrencyservice">ZavaCurrencyService</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Property Key</th><th>Default Value</th><th>Profile/Source</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td><code>ZavaBankDb</code> connection string</td><td><code>Server=sqlserver,1433;Database=ZavaBankDB;User Id=sa;<strong><em></strong></em>;TrustServerCertificate=true;</code></td><td>web.config <code><connectionStrings></code></td><td>Fallback used when environment variables are absent</td></tr>
+<tr><td><code>DB_HOST</code></td><td>_(none)_</td><td>Environment variable</td><td>SQL Server hostname; overrides web.config when all 5 DB_* vars set</td></tr>
+<tr><td><code>DB_PORT</code></td><td>_(none)_</td><td>Environment variable</td><td>SQL Server port (typically 1433)</td></tr>
+<tr><td><code>DB_NAME</code></td><td>_(none)_</td><td>Environment variable</td><td>Database name</td></tr>
+<tr><td><code>DB_USER</code></td><td>_(none)_</td><td>Environment variable</td><td>SQL Server login user</td></tr>
+<tr><td><code>DB_PASSWORD</code></td><td>_(none)_</td><td>Environment variable</td><td>SQL Server login password</td></tr>
+<tr><td><code>compilation debug</code></td><td><code>true</code></td><td>web.config <code><system.web></code></td><td>Debug compilation enabled; should be <code>false</code> in production</td></tr>
+<tr><td><code>targetFramework</code></td><td><code>4.8</code></td><td>web.config <code><compilation></code> and <code><httpRuntime></code></td><td>ASP.NET target framework version</td></tr>
+<tr><td><code>customErrors mode</code></td><td><code>Off</code></td><td>web.config <code><system.web></code></td><td>Error details exposed to clients; should be <code>On</code> or <code>RemoteOnly</code> in production</td></tr>
+<tr><td><code>serviceMetadata httpGetEnabled</code></td><td><code>true</code></td><td>web.config <code><system.serviceModel></code></td><td>WSDL endpoint enabled for the WCF service</td></tr>
+<tr><td><code>serviceDebug includeExceptionDetailInFaults</code></td><td><code>true</code></td><td>web.config <code><system.serviceModel></code></td><td>Stack traces included in SOAP faults; security risk in production</td></tr>
+<tr><td><code>multipleSiteBindingsEnabled</code></td><td><code>true</code></td><td>web.config <code><serviceHostingEnvironment></code></td><td>Allows WCF to host under multiple IIS site bindings</td></tr>
+</tbody></table></div>
+<h2 id="startup-parameters-resource-requirements">Startup Parameters & Resource Requirements</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Runtime Options</th><th>Memory</th><th>Instance Count</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>ZavaCurrencyService (IIS)</td><td>Standard IIS app pool; no explicit JVM-equivalent params</td><td>Not specified</td><td>Not specified</td><td>Relies on IIS application pool settings</td></tr>
+<tr><td>ZavaCurrencyService (Docker/Mono)</td><td><code>xsp4 --port 8080 --address 0.0.0.0 --nonstop</code></td><td>Not specified in Dockerfile or Compose</td><td>Not specified</td><td>No Docker Compose file present; no <code>mem_limit</code> or CPU constraints defined</td></tr>
+</tbody></table></div>
+<p>No JVM heap settings, <code>-D</code> system properties, or Kubernetes resource requests/limits are configured.</p>
+<h2 id="startup-dependency-chain">Startup Dependency Chain</h2>
+<p>ZavaCurrencyService has no declared service-level startup dependencies. It connects to SQL Server at request time (no connection validation at startup). There are no <code>depends_on</code> Docker Compose entries, Kubernetes readiness probes, <code>dockerize</code> wait-for-TCP mechanisms, or Spring Cloud Config retry configurations.</p>
+<p><strong>Effective startup order:</strong></p>
+<ol>
+<li>SQL Server must be available before the first incoming request — no startup-time check enforces this.</li>
+<li>ZavaCurrencyService starts (xsp4 or IIS) and begins accepting requests.</li>
+<li>The <code>/health</code> endpoint responds immediately with "OK" regardless of database connectivity — the health check does not verify SQL Server availability.</li>
+</ol>
+<h2 id="secrets-sensitive-configuration">Secrets & Sensitive Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Secret Reference</th><th>Type</th><th>Storage</th>
+</tr></thead><tbody>
+<tr><td><code>ZavaBankDb</code> connection string password</td><td>Database credential</td><td>Plain text in <code>web.config</code> (`<strong><em></strong></em></td></tr>
+<tr><td><code>DB_PASSWORD</code> environment variable</td><td>Database credential</td><td>Container/OS environment variable (plain text)</td></tr>
+<tr><td><code>DB_USER</code> environment variable</td><td>Database username</td><td>Container/OS environment variable (plain text)</td></tr>
+</tbody></table></div>
+<p>> ⚠️ The <code>web.config</code> contains a hard-coded SA (system administrator) password in plain text. This is a critical security risk. No encryption (DPAPI, Jasypt, Sealed Secrets) or external secret store (Azure KeyVault, HashiCorp Vault, AWS Secrets Manager) is configured.</p>
+<h3 id="secrets-provisioning-workflow">Secrets Provisioning Workflow</h3>
+<p>There is no automated secrets provisioning workflow. Secrets are currently handled in one of two ways:</p>
+<ol>
+<li><strong>Static (web.config)</strong>: The database password is hard-coded directly in <code>web.config</code> as plain text. This is committed to source control and accessible to anyone with repository access.</li>
+<li><strong>Environment variables (container)</strong>: When running in a container, secrets can be injected as environment variables (<code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>). This relies entirely on the container orchestration platform (e.g., Docker run <code>-e</code> flags, Kubernetes <code>env</code>/<code>envFrom</code> with a Secret object, or a CI/CD pipeline secret injection) — no identity-based access model or managed identity is used.</li>
+</ol>
+<p>No service principal, managed identity, RBAC policy, or Key Vault reference is configured. The recommended remediation is to remove the plain-text credential from <code>web.config</code>, use a secrets manager or Kubernetes Secret, and reference it via environment variable injection at runtime.</p>
+<h2 id="feature-flags">Feature Flags</h2>
+<p>No feature flag framework (Spring Feature Flags, .NET FeatureManagement, LaunchDarkly, Unleash, or custom toggles) is configured. No <code>@ConditionalOnProperty</code>, conditional compilation symbols, or A/B testing infrastructure is present.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Flag Name</th><th>Default</th><th>Controlled By</th>
+</tr></thead><tbody>
+<tr><td>_(none detected)_</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+<h2 id="framework-runtime-versions">Framework & Runtime Versions</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Version</th><th>Source</th>
+</tr></thead><tbody>
+<tr><td>Target Framework</td><td>.NET Framework 4.8</td><td><code>ZavaCurrencyService.csproj</code> (<code>TargetFrameworkVersion=v4.8</code>)</td></tr>
+<tr><td>ASP.NET</td><td>4.8</td><td><code>web.config</code> (<code>targetFramework="4.8"</code>)</td></tr>
+<tr><td>WCF (System.ServiceModel)</td><td>Built-in .NET Framework 4.8</td><td><code>ZavaCurrencyService.csproj</code> <code><Reference></code></td></tr>
+<tr><td>C# Language</td><td>MSBuild default for .NET 4.8 (C# 7.3)</td><td><code>ZavaCurrencyService.csproj</code> (MSBuild ToolsVersion="4.0")</td></tr>
+<tr><td>Mono Runtime (container)</td><td>6.12</td><td><code>Dockerfile</code> (<code>FROM mono:6.12</code>)</td></tr>
+<tr><td>Mono XSP4 Web Server</td><td>Bundled with Mono 6.12</td><td><code>Dockerfile</code> (<code>apt-get install mono-xsp4</code>)</td></tr>
+<tr><td>Docker Base Image</td><td>mono:6.12 (Debian Buster-based)</td><td><code>Dockerfile</code></td></tr>
+<tr><td>MSBuild / Mono Compiler</td><td>mcs (Mono C# compiler bundled in mono:6.12)</td><td><code>Dockerfile</code> (<code>RUN mcs ...</code>)</td></tr>
+</tbody></table></div></div>
+</div>
+<div id="tab-workflows" class="tab-panel">
+  <div class="fact-content"><h1 id="core-business-workflows">Core Business Workflows</h1>
+<p>ZavaCurrencyService provides currency exchange rate lookups and amount conversions for banking clients, enabling consumers to query live mid-rates between currency pairs and convert monetary amounts using those rates.</p>
+<h2 id="domain-entities">Domain Entities</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Service / Bounded Context</th><th>Description</th><th>Key Relationships</th>
+</tr></thead><tbody>
+<tr><td>CurrencyPair</td><td>Currency Exchange</td><td>Represents a tradeable pair of ISO 4217 currency codes (base/quote), with an active/inactive flag</td><td>Has many ExchangeRates</td></tr>
+<tr><td>ExchangeRate</td><td>Currency Exchange</td><td>Represents a mid-rate snapshot for a CurrencyPair with effective and optional expiry dates</td><td>Belongs to one CurrencyPair</td></tr>
+<tr><td>CurrencyRateData</td><td>Currency Exchange (DTO)</td><td>Result object returned to callers carrying the resolved rate, source, and effective date</td><td>Derived from CurrencyPair + ExchangeRate</td></tr>
+</tbody></table></div>
+<h2 id="service-to-domain-mapping">Service-to-Domain Mapping</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Domain Context</th><th>Owned Entities</th><th>External Dependencies</th>
+</tr></thead><tbody>
+<tr><td>ZavaCurrencyService</td><td>Currency Exchange</td><td>CurrencyPair, ExchangeRate</td><td>SQL Server (ZavaBankDB) for rate data; no external services</td></tr>
+</tbody></table></div>
+<p>ZavaCurrencyService is a self-contained bounded context. All domain entities are owned exclusively by this service. Exchange rate data is presumed to be loaded by an external feed or DBA operation — the service is read-only with respect to its domain data.</p>
+<h2 id="primary-workflows">Primary Workflows</h2>
+<h3 id="workflow-1-get-exchange-rate">Workflow 1: Get Exchange Rate</h3>
+<p>A client requests the current exchange rate between two currency codes. The service normalizes the input, validates the 3-letter ISO format, queries the database for the most recent active rate, and returns the result.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Client sends <code>GetRate(fromCurrency, toCurrency)</code> via SOAP.</li>
+<li>Service normalizes both currency codes (trim whitespace, uppercase).</li>
+<li>Service validates that each code is exactly 3 letters; raises <code>FaultException</code> on violation.</li>
+<li>Service queries the database: joins <code>CurrencyPairs</code> (active pairs only) with <code>ExchangeRates</code> (non-expired rates), ordered by <code>EffectiveDate DESC</code>, returning the most recent match.</li>
+<li>If no matching rate exists, raises <code>FaultException("No exchange rate found")</code>.</li>
+<li>Returns <code>CurrencyRateData</code> with rate, source, and effective date.</li>
+</ol>
+<h3 id="workflow-2-convert-currency-amount">Workflow 2: Convert Currency Amount</h3>
+<p>A client requests a converted amount from one currency to another. The service validates the amount, retrieves the exchange rate via Workflow 1, applies it, and returns the rounded result.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Client sends <code>ConvertAmount(amount, fromCurrency, toCurrency)</code> via SOAP.</li>
+<li>Service validates <code>amount >= 0</code>; raises <code>FaultException("Amount must be non-negative")</code> if violated.</li>
+<li>Service delegates to <code>GetRate(fromCurrency, toCurrency)</code> (Workflow 1 runs in full, including normalization and DB query).</li>
+<li>Service computes <code>result = amount × rate.Rate</code>, rounded to 4 decimal places using banker's rounding (<code>MidpointRounding.AwayFromZero</code>).</li>
+<li>Returns the converted <code>decimal</code> value.</li>
+</ol>
+<h3 id="workflow-3-list-supported-currencies">Workflow 3: List Supported Currencies</h3>
+<p>A client requests the full list of currencies supported by the system. The service queries the database for all unique currency codes in active currency pairs.</p>
+<p><strong>Steps:</strong></p>
+<ol>
+<li>Client sends <code>GetSupportedCurrencies()</code> via SOAP.</li>
+<li>Service queries <code>CurrencyPairs</code> for all <code>BaseCurrency</code> and <code>QuoteCurrency</code> values where <code>IsActive = 1</code>, using a <code>UNION</code> to deduplicate.</li>
+<li>Results are sorted alphabetically by currency code.</li>
+<li>Returns <code>string[]</code> of ISO 4217 codes.</li>
+</ol>
+<h2 id="cross-service-data-flows">Cross-Service Data Flows</h2>
+<p>ZavaCurrencyService does not compose data from multiple services. It is a standalone service with a single data source (SQL Server). There are no cross-service aggregation patterns, circuit breaker fallback paths, or downstream API calls. All business data flows are:</p>
+<p><strong>Client → WCF Endpoint → CurrencyService (business logic) → SQL Server → Response to Client</strong></p>
+<h2 id="business-workflow-sequence">Business Workflow Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant Client as "SOAP Client"
+    participant Svc as "CurrencyService"
+    participant DB as "SQL Server"
+
+    Note over Client,Svc: Workflow: Convert Currency Amount
+    Client->>Svc: ConvertAmount(amount, fromCurrency, toCurrency)
+
+    alt Amount is negative
+        Svc-->>Client: FaultException("Amount must be non-negative")
+    else Amount is valid
+        Svc->>Svc: NormalizeCurrency(fromCurrency)
+        Svc->>Svc: NormalizeCurrency(toCurrency)
+
+        alt Invalid currency code (not 3 letters)
+            Svc-->>Client: FaultException("Currency code must be exactly 3 letters")
+        else Codes are valid
+            Svc->>DB: SELECT most recent active rate for pair
+            alt No rate found
+                DB-->>Svc: Empty result
+                Svc-->>Client: FaultException("No exchange rate found")
+            else Rate found
+                DB-->>Svc: MidRate, Source, EffectiveDate
+                Svc->>Svc: Round(amount x MidRate, 4 decimals)
+                Svc-->>Client: decimal converted amount
+            end
+        end
+    end
+</div>
+<h2 id="business-rules-decision-logic">Business Rules & Decision Logic</h2>
+<h3 id="validation-rules">Validation Rules</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Rule</th><th>Location</th><th>Behavior on Violation</th>
+</tr></thead><tbody>
+<tr><td>Amount must be non-negative</td><td><code>ConvertAmount</code> — checked before rate lookup</td><td><code>FaultException("Amount must be non-negative.")</code></td></tr>
+<tr><td>Currency code must be exactly 3 letters (after trimming)</td><td><code>NormalizeCurrency</code> — applied to both input codes</td><td><code>FaultException("Currency code must be exactly 3 letters.")</code></td></tr>
+<tr><td>Currency code must not be null or whitespace-only</td><td><code>NormalizeCurrency</code> — guards against empty input</td><td><code>FaultException("Currency code must be exactly 3 letters.")</code></td></tr>
+</tbody></table></div>
+<h3 id="decision-logic">Decision Logic</h3>
+<ul>
+<li><strong>Rate selection</strong>: When multiple <code>ExchangeRates</code> rows exist for a pair, only the most recent (by <code>EffectiveDate DESC</code>) non-expired rate is returned (<code>TOP 1</code> query). Rate expiry is enforced at the database query level: only rows where <code>ExpiryDate IS NULL OR ExpiryDate > GETDATE()</code> are considered.</li>
+<li><strong>Active pair filter</strong>: Only <code>CurrencyPairs</code> where <code>IsActive = 1</code> are eligible. Inactive pairs are invisible to callers.</li>
+<li><strong>Normalization is always applied</strong>: Both <code>GetRate</code> and <code>ConvertAmount</code> normalize currency codes through <code>NormalizeCurrency</code>, ensuring case-insensitive, whitespace-tolerant input (e.g., <code>"usd "</code> is accepted and treated as <code>"USD"</code>).</li>
+</ul>
+<h3 id="rounding-rule">Rounding Rule</h3>
+<p>Converted amounts are rounded to <strong>4 decimal places</strong> using <code>MidpointRounding.AwayFromZero</code> (round half up), which is the standard commercial rounding convention for currency calculations.</p>
+<h3 id="state-transitions">State Transitions</h3>
+<p>ZavaCurrencyService is stateless and read-only. There are no entity lifecycle state machines or state mutations initiated by the service.</p>
+<h3 id="transactions">Transactions</h3>
+<p>No explicit transaction management is configured. Each <code>SqlCommand</code> executes within its own implicit database transaction. <code>ConvertAmount</code> calls <code>GetRate</code> which opens a new <code>SqlConnection</code> — these are two separate database round-trips with no distributed transaction wrapping them. If the rate changes between the two calls (unlikely in practice), the conversion would use a rate that was not returned to the client.</p>
+<h3 id="error-handling">Error Handling</h3>
+<p>All business errors are surfaced as <code>System.ServiceModel.FaultException</code> (untyped), which serializes as a SOAP fault to the caller. There are no typed fault contracts (<code>FaultContract<T></code>) defined, meaning callers cannot distinguish error types programmatically via the contract. Stack traces are included in faults in all environments (<code>includeExceptionDetailInFaults="true"</code>), which is a security concern for production deployments.</p>
+<h3 id="audit-logging">Audit / Logging</h3>
+<p>No audit trail, structured logging, or business event logging is implemented. Errors and operations are not logged to any sink (file, Application Insights, etc.).</p>
+<h3 id="authorization">Authorization</h3>
+<p>No authentication or authorization is enforced. All three WCF operations are accessible to any caller without credentials.</p></div>
+</div>
+<div id="tab-deps" class="tab-panel">
+  <div class="fact-content"><h1 id="dependency-map">Dependency Map</h1>
+<p>ZavaCurrencyService has no external NuGet package dependencies. The project relies exclusively on built-in .NET Framework 4.8 Base Class Library (BCL) assemblies declared in <code>ZavaCurrencyService.csproj</code>.</p>
+<h2 id="dependencies">Dependencies</h2>
+<div class="mermaid">
+flowchart LR
+    App["ZavaCurrencyService\n.NET Framework 4.8"]
+
+    subgraph Web["Web / Service Framework"]
+        SvcModel["System.ServiceModel\nWCF - built-in"]
+        SysWeb["System.Web\nASP.NET - built-in"]
+    end
+    subgraph DB["Database / Data Access"]
+        SysData["System.Data\nADO.NET - built-in"]
+    end
+    subgraph Serial["Serialization"]
+        RuntimeSerial["System.Runtime.Serialization\nDataContract - built-in"]
+    end
+    subgraph Core["Core Framework"]
+        System["System\nCore BCL - built-in"]
+        SysConfig["System.Configuration\nConfig API - built-in"]
+        SysCore["System.Core\nLINQ and more - built-in"]
+    end
+
+    App -->|"service hosting"| Web
+    App -->|"data access"| DB
+    App -->|"serialization"| Serial
+    App -->|"runtime"| Core
+</div>
+<h3 id="dependency-summary">Dependency Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Category</th><th>Count</th><th>Key Libraries</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>Web / Service Framework</td><td>2</td><td>System.ServiceModel (WCF), System.Web (ASP.NET)</td><td>Built-in .NET Framework 4.8 assemblies; WCF and classic ASP.NET are Windows-only</td></tr>
+<tr><td>Database / Data Access</td><td>1</td><td>System.Data (ADO.NET)</td><td>Built-in; uses SqlClient for SQL Server connectivity</td></tr>
+<tr><td>Serialization</td><td>1</td><td>System.Runtime.Serialization</td><td>Built-in; used for WCF DataContract/DataMember attributes</td></tr>
+<tr><td>Core Framework</td><td>3</td><td>System, System.Configuration, System.Core</td><td>Built-in BCL assemblies</td></tr>
+</tbody></table></div>
+<h3 id="version-compatibility-risks">Version & Compatibility Risks</h3>
+<p>All dependencies are built-in assemblies of .NET Framework 4.8, which is in long-term support (LTS) but limited to Windows and is not the forward path for .NET modernization. <code>System.ServiceModel</code> (WCF) has no direct equivalent in .NET Core/.NET 5+; migration would require adopting CoreWCF (a community port), gRPC, or a REST API. <code>System.Web</code> (classic ASP.NET) does not exist in .NET Core at all and would need to be replaced with ASP.NET Core middleware. <code>System.Data.SqlClient</code> has been superseded by <code>Microsoft.Data.SqlClient</code> on .NET 5+ platforms. No NuGet packages are used, so there are no transitive dependency version conflicts, but the reliance on Windows-only BCL components is the primary modernization concern.</p>
+<h3 id="notable-observations">Notable Observations</h3>
+<ul>
+<li><strong>Zero external NuGet packages</strong>: The project has an empty <code>packages.config</code> and uses only framework-built-in assemblies, making the dependency footprint extremely small but tightly coupled to .NET Framework.</li>
+<li><strong>WCF dependency blocks cross-platform migration</strong>: <code>System.ServiceModel</code> (WCF server-side hosting) is Windows-only and has no .NET Core equivalent in the BCL; CoreWCF or a protocol change to REST/gRPC would be required for cross-platform deployment.</li>
+<li><strong>System.Web is incompatible with .NET Core</strong>: The <code>HealthHandler</code> uses <code>System.Web.IHttpHandler</code>, which cannot run on .NET 5+. Migrating requires rewriting as ASP.NET Core middleware or a minimal API endpoint.</li>
+<li><strong>SQL Server driver is legacy</strong>: <code>System.Data.SqlClient</code> (part of <code>System.Data</code>) is the legacy SQL Server driver; modern .NET recommends <code>Microsoft.Data.SqlClient</code> which supports newer authentication modes and TLS options.</li>
+</ul>
+<h2 id="test-dependencies">Test Dependencies</h2>
+<p>No test dependencies detected.</p>
+<p>Total test-scope dependencies: 0</p>
+<p>No test projects or test framework references were found in the repository. There are no unit, integration, or functional tests present. This represents a significant gap in test coverage that should be addressed before any migration effort.</p></div>
+</div>
+<div id="tab-data" class="tab-panel">
+  <div class="fact-content"><h1 id="data-architecture-persistence-layer">Data Architecture & Persistence Layer</h1>
+<p>ZavaCurrencyService uses raw ADO.NET (no ORM) against a single SQL Server database, with two inferred tables — <code>CurrencyPairs</code> and <code>ExchangeRates</code> — accessed via parameterized <code>SqlCommand</code> queries.</p>
+<h2 id="database-configuration">Database Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service/Module</th><th>DB Type</th><th>Profile</th><th>Driver</th><th>Connection</th><th>Migration Tool</th>
+</tr></thead><tbody>
+<tr><td>ZavaCurrencyService</td><td>SQL Server</td><td>All (single profile)</td><td>System.Data.SqlClient (ADO.NET, built-in .NET Framework 4.8)</td><td>Connection string from environment variables (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD) or <code>web.config</code> fallback (<code>ZavaBankDb</code> named connection string pointing to <code>sqlserver:1433/ZavaBankDB</code>)</td><td>None — no migration tool configured; schema must be managed manually or externally</td></tr>
+</tbody></table></div>
+<p>No Flyway, Liquibase, EF Migrations, or any other schema migration tool is present. Schema creation and seeding are entirely manual. For the full property inventory, see <code>configuration-inventory.md</code>.</p>
+<h2 id="data-ownership-per-service">Data Ownership per Service</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Tables Owned</th><th>ORM Framework</th><th>Caching</th><th>Notes</th>
+</tr></thead><tbody>
+<tr><td>ZavaCurrencyService</td><td>CurrencyPairs, ExchangeRates</td><td>None (direct ADO.NET)</td><td>None</td><td>Tables are inferred from SQL queries in CurrencyService.cs; no formal entity classes or DbContext exist</td></tr>
+</tbody></table></div>
+<h2 id="entity-model">Entity Model</h2>
+<p>> Note: No ORM entity classes are defined. The following entity structure is inferred from the SQL queries in <code>CurrencyService.cs</code>. Actual column types and constraints may differ from the schema defined in the database.</p>
+<div class="mermaid">
+erDiagram
+    CurrencyPairs ||--o{ ExchangeRates : "has"
+
+    CurrencyPairs {
+        int PairID PK
+        string BaseCurrency
+        string QuoteCurrency
+        bit IsActive
+    }
+
+    ExchangeRates {
+        int RateID PK
+        int PairID FK
+        decimal MidRate
+        string Source
+        datetime EffectiveDate
+        datetime ExpiryDate "nullable; NULL means no expiry"
+    }
+
+    CurrencyRateData {
+        string FromCurrency
+        string ToCurrency
+        decimal Rate
+        string Source
+        datetime EffectiveDate
+    }
+</div>
+<p><code>CurrencyRateData</code> is the WCF <code>[DataContract]</code> DTO used to return query results to callers; it is not persisted to the database.</p>
+<h2 id="key-repository-methods">Key Repository Methods</h2>
+<p>There are no repository interfaces or ORM abstractions. Data access is performed inline within <code>CurrencyService</code> using <code>SqlConnection</code> and <code>SqlCommand</code>. The following table documents the equivalent logical operations:</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Method</th><th>SQL Operation</th><th>Purpose</th>
+</tr></thead><tbody>
+<tr><td>CurrencyService</td><td><code>GetRate(fromCurrency, toCurrency)</code></td><td><code>SELECT TOP 1</code> from <code>CurrencyPairs INNER JOIN ExchangeRates</code> filtered by active pair and non-expired rate, ordered by <code>EffectiveDate DESC</code></td><td>Retrieve the most recent mid-rate for a currency pair</td></tr>
+<tr><td>CurrencyService</td><td><code>GetSupportedCurrencies()</code></td><td><code>SELECT DISTINCT</code> union of <code>BaseCurrency</code> and <code>QuoteCurrency</code> from active <code>CurrencyPairs</code>, ordered alphabetically</td><td>Return all supported ISO 4217 currency codes</td></tr>
+<tr><td>CurrencyService</td><td><code>ConvertAmount(amount, fromCurrency, toCurrency)</code></td><td>Delegates to <code>GetRate()</code> (no additional SQL)</td><td>Convert an amount using the current exchange rate</td></tr>
+</tbody></table></div>
+<p>No batch queries, stored procedures, or named queries are used. All queries use <code>AddWithValue</code> parameterization.</p>
+<h2 id="caching-strategy">Caching Strategy</h2>
+<p>No caching is implemented. Every call to <code>GetRate</code> or <code>GetSupportedCurrencies</code> opens a new <code>SqlConnection</code> and executes a live database query. There are no second-level cache, query result cache, distributed cache, or in-process memory cache mechanisms configured. For a read-heavy exchange rate service, the absence of caching is a notable performance gap — exchange rates change infrequently relative to query frequency.</p>
+<h2 id="data-ownership-boundaries">Data Ownership Boundaries</h2>
+<p>ZavaCurrencyService is the sole service in this repository and has exclusive ownership of the <code>ZavaBankDB</code> SQL Server database. There is no shared database, database-per-service topology, or cross-service data access pattern — all data access originates from this single service.</p>
+<p>The schema is not version-controlled or managed by a migration tool, meaning changes must be applied manually to the database server. This creates a risk of schema drift between environments (development, staging, production).</p>
+<p>Read/write patterns are read-only from the application's perspective: no <code>INSERT</code>, <code>UPDATE</code>, or <code>DELETE</code> statements are issued by the service. Exchange rate data is presumably loaded by an external process or manual DBA operation.</p>
+<h3 id="data-classification-sensitivity">Data Classification & Sensitivity</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Sensitive Fields</th><th>Classification</th><th>Controls in Place</th>
+</tr></thead><tbody>
+<tr><td>CurrencyPairs</td><td>None</td><td>None</td><td>N/A</td></tr>
+<tr><td>ExchangeRates</td><td>None</td><td>None</td><td>N/A</td></tr>
+<tr><td>CurrencyRateData (DTO)</td><td>None</td><td>None</td><td>N/A</td></tr>
+</tbody></table></div>
+<p>No PII, PHI, or PCI data is stored or transmitted by this service. The data handled (currency codes, exchange rates, effective dates) is financial reference data with no personal identifiers. However, the database credentials are stored in plain text in <code>web.config</code> (`User Id=sa;<strong><em></strong></em> which is a security concern independent of data classification. Environment variable overrides are available but also transmitted in plain text unless the container runtime provides secret management.</p></div>
+</div>
+<p class="footer">Your feedback is invaluable &mdash; <a href="https://aka.ms/ghcp-appmod/feedback">Share feedback</a></p>
+<script>
+function toggleRow(rowId, triggerRow) {
+  var detail = document.getElementById(rowId);
+  var btn = document.getElementById('btn-' + rowId);
+  if (!detail) return;
+  var visible = detail.style.display !== 'none';
+  detail.style.display = visible ? 'none' : 'table-row';
+  if (btn) btn.classList.toggle('open', !visible);
+}
+(function() {
+  var nav = document.querySelector('.tab-nav');
+  if (!nav) return;
+  nav.addEventListener('click', function(e) {
+    var btn = e.target.closest('.tab-btn');
+    if (!btn) return;
+    var targetId = btn.getAttribute('data-tab');
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    var panel = document.getElementById(targetId);
+    if (panel) {
+      panel.classList.add('active');
+      if (window.__mermaidReady) { window.__renderMermaidIn(panel); }
+    }
+  });
+})();
+
+// ── Diagram lightbox ────────────────────────────────────────
+(function() {
+  var lightbox = document.getElementById('diagram-lightbox');
+  var inner = document.getElementById('diagram-lightbox-inner');
+  var closeBtn = document.getElementById('diagram-lightbox-close');
+  if (!lightbox || !inner || !closeBtn) return;
+
+  var scale = 1;
+  var translateX = 0;
+  var translateY = 0;
+  var isDragging = false;
+  var dragStartX = 0;
+  var dragStartY = 0;
+
+  function applyTransform() {
+    var svg = inner.querySelector('svg');
+    if (svg) {
+      svg.style.transform = 'translate(' + translateX + 'px, ' + translateY + 'px) scale(' + scale + ')';
+      svg.style.transformOrigin = 'center center';
+      svg.style.transition = 'none';
+    }
+  }
+
+  function resetTransform() {
+    scale = 1; translateX = 0; translateY = 0;
+    applyTransform();
+  }
+
+  function openLightbox(svgEl) {
+    inner.innerHTML = svgEl.outerHTML;
+    var injected = inner.querySelector('svg');
+    if (injected) {
+      injected.removeAttribute('width');
+      injected.removeAttribute('height');
+      injected.style.cursor = 'grab';
+    }
+    resetTransform();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+    inner.innerHTML = '';
+    document.body.style.overflow = '';
+    resetTransform();
+  }
+
+  inner.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var delta = e.deltaY > 0 ? 0.9 : 1.1;
+    scale = Math.min(Math.max(scale * delta, 0.3), 8);
+    applyTransform();
+  }, { passive: false });
+
+  inner.addEventListener('mousedown', function(e) {
+    if (e.button !== 0) return;
+    isDragging = true;
+    dragStartX = e.clientX - translateX;
+    dragStartY = e.clientY - translateY;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grabbing'; }
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    translateX = e.clientX - dragStartX;
+    translateY = e.clientY - dragStartY;
+    applyTransform();
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (!isDragging) return;
+    isDragging = false;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grab'; }
+  });
+
+  inner.addEventListener('dblclick', function() { resetTransform(); });
+
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest('.mermaid');
+    if (!card) return;
+    if (e.target.closest('.diagram-lightbox-close')) return;
+    var svg = card.querySelector('svg');
+    if (svg) { openLightbox(svg); }
+  });
+
+  closeBtn.addEventListener('click', closeLightbox);
+
+  lightbox.addEventListener('click', function(e) {
+    if (e.target === lightbox) { closeLightbox(); }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeLightbox(); }
+  });
+})();
+
+var _currentTarget = '';
+
+function toggleMultiSelect(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  document.querySelectorAll('.multi-select.open').forEach(function(ms) { if (ms.id !== id) ms.classList.remove('open'); });
+  el.classList.toggle('open');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.multi-select')) {
+    document.querySelectorAll('.multi-select.open').forEach(function(ms) { ms.classList.remove('open'); });
+  }
+});
+
+function getMultiSelectValues(msId) {
+  var el = document.getElementById(msId);
+  if (!el) return [];
+  var checked = el.querySelectorAll('input[type=checkbox]:checked');
+  var vals = [];
+  for (var i = 0; i < checked.length; i++) vals.push(checked[i].value);
+  return vals;
+}
+
+function onMultiSelectChange(msId, label) {
+  var el = document.getElementById(msId);
+  if (!el) return;
+  var vals = getMultiSelectValues(msId);
+  var total = el.querySelectorAll('input[type=checkbox]').length;
+  var btn = el.querySelector('.multi-select-btn');
+  if (btn) {
+    btn.textContent = vals.length > 0 && vals.length < total ? label + ' (' + vals.length + ')' : label;
+  }
+  applyFilters();
+}
+
+function applyFilters() {
+  var selectedDomains = getMultiSelectValues('domain-ms');
+  var selectedCrits = getMultiSelectValues('criticality-ms');
+
+  var sections = document.querySelectorAll('.issue-section');
+  for (var i = 0; i < sections.length; i++) {
+    var domain = sections[i].getAttribute('data-domain');
+    sections[i].style.display = (selectedDomains.length === 0 || selectedDomains.indexOf(domain) >= 0) ? '' : 'none';
+  }
+
+  var rows = document.querySelectorAll('.issue-row');
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var section = row.closest('.issue-section');
+    if (section && section.style.display === 'none') {
+      row.style.display = 'none';
+      var next = row.nextElementSibling;
+      if (next && next.classList.contains('detail-row')) next.style.display = 'none';
+      continue;
+    }
+
+    var show = true;
+    if (_currentTarget && row.hasAttribute('data-targets')) {
+      var targetsStr = row.getAttribute('data-targets');
+      if (targetsStr && targetsStr !== '{}') {
+        try {
+          var targets = JSON.parse(targetsStr);
+          if (Object.keys(targets).length > 0 && !targets[_currentTarget]) {
+            show = false;
+          }
+        } catch(e) {}
+      }
+    }
+
+    if (show && selectedCrits.length > 0) {
+      var crit = row.getAttribute('data-criticality');
+      if (selectedCrits.indexOf(crit) < 0) show = false;
+    }
+
+    row.style.display = show ? '' : 'none';
+    var nextRow = row.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('detail-row')) {
+      if (!show) nextRow.style.display = 'none';
+    }
+  }
+}
+
+function clearAllFilters() {
+  document.querySelectorAll('.multi-select input[type=checkbox]').forEach(function(cb) { cb.checked = false; });
+  var domainBtn = document.querySelector('#domain-ms .multi-select-btn');
+  if (domainBtn) domainBtn.textContent = 'Domain';
+  var critBtn = document.querySelector('#criticality-ms .multi-select-btn');
+  if (critBtn) critBtn.textContent = 'Criticality';
+  applyFilters();
+}
+
+function onTargetChange(targetId) {
+  _currentTarget = targetId;
+  var rows = document.querySelectorAll('.issue-row[data-targets]');
+  var totalEffort = 0;
+  var domainCrits = {};
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var targets = JSON.parse(row.getAttribute('data-targets'));
+    var section = row.closest('.issue-section');
+    var domain = section ? section.getAttribute('data-domain') : '';
+
+    if (!targets || Object.keys(targets).length === 0) {
+      var sp = parseFloat(row.querySelector('.sp-cell').textContent) || 0;
+      totalEffort += sp;
+      if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+      var crit = row.getAttribute('data-criticality') || 'optional';
+      domainCrits[domain][crit] = (domainCrits[domain][crit] || 0) + 1;
+      continue;
+    }
+
+    var override = targets[targetId];
+    if (!override) {
+      continue;
+    }
+
+    var newSeverity = (override.severity || row.getAttribute('data-default-severity') || '').toLowerCase();
+    row.setAttribute('data-criticality', newSeverity);
+    var critCell = row.querySelector('.crit-cell');
+    if (critCell) {
+      var critText = newSeverity === 'mandatory' ? 'Mandatory' : newSeverity === 'potential' ? 'Potential' : 'Optional';
+      var cssClass = newSeverity === 'mandatory' ? 'crit-square-mandatory' : newSeverity === 'potential' ? 'crit-square-potential' : 'crit-square-optional';
+      critCell.innerHTML = '<span class="crit-label"><span class="crit-square ' + cssClass + '"></span>' + critText + '</span>';
+    }
+
+    var newEffort = override.effort !== undefined ? override.effort : parseFloat(row.getAttribute('data-default-effort')) || 0;
+    var spCell = row.querySelector('.sp-cell');
+    if (spCell) spCell.textContent = newEffort;
+    totalEffort += newEffort;
+
+    if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+    domainCrits[domain][newSeverity] = (domainCrits[domain][newSeverity] || 0) + 1;
+  }
+
+  var secSection = document.querySelector('.issue-section[data-domain="security"]');
+  if (secSection) {
+    var secRows = secSection.querySelectorAll('.issue-row');
+    for (var j = 0; j < secRows.length; j++) {
+      if (!secRows[j].hasAttribute('data-targets') || secRows[j].getAttribute('data-targets') === '') {
+        var sp = parseFloat(secRows[j].querySelector('.sp-cell').textContent) || 0;
+        totalEffort += sp;
+        if (!domainCrits['security']) domainCrits['security'] = {mandatory:0,potential:0,optional:0};
+        var sc = secRows[j].getAttribute('data-criticality') || 'optional';
+        domainCrits['security'][sc] = (domainCrits['security'][sc] || 0) + 1;
+      }
+    }
+  }
+
+  var label = totalEffort < 20 ? 'S' : totalEffort < 50 ? 'M' : totalEffort < 100 ? 'L' : 'XL';
+  var effortEl = document.getElementById('effort-display');
+  if (effortEl) effortEl.textContent = label + ' (total story points: ' + totalEffort + ')';
+
+  updateDonuts(domainCrits);
+  applyFilters();
+}
+
+function updateDonuts(domainCrits) {
+  var container = document.getElementById('donut-container');
+  if (!container) return;
+  container.innerHTML = '';
+  var domainNames = {'cloud-readiness':'Cloud Readiness','java-upgrade':'Java Upgrade','dotnet-upgrade':'DotNET Upgrade','security':'Security'};
+  var domainOrder = ['cloud-readiness','java-upgrade','dotnet-upgrade','security'];
+  for (var d = 0; d < domainOrder.length; d++) {
+    var key = domainOrder[d];
+    var c = domainCrits[key];
+    if (!c || (c.mandatory + c.potential + c.optional) === 0) continue;
+    var total = c.mandatory + c.potential + c.optional;
+    var div = document.createElement('div');
+    div.className = 'domain-summary-item';
+    div.innerHTML = buildDonutSvg(c.mandatory, c.potential, c.optional) +
+      '<h3>' + domainNames[key] + '</h3>' +
+      '<div class="count">' + total + ' issue' + (total !== 1 ? 's' : '') + '</div>';
+    container.appendChild(div);
+  }
+}
+
+function buildDonutSvg(m, p, o) {
+  var total = m + p + o;
+  if (total === 0) return '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;"><circle cx="50" cy="50" r="35" fill="none" stroke="#d0d7de" stroke-width="15" opacity="0.5"/></svg>';
+  var r = 35, circ = 2 * Math.PI * r, offset = 0;
+  var svg = '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">';
+  var segs = [{c:m,color:'var(--color-mandatory)'},{c:p,color:'var(--color-potential)'},{c:o,color:'var(--color-optional)'}];
+  for (var i = 0; i < segs.length; i++) {
+    if (segs[i].c === 0) continue;
+    var segLen = (segs[i].c / total) * circ;
+    var gap = total > segs[i].c ? 1.5 : 0;
+    var drawLen = Math.max(segLen - gap, 0.5);
+    svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + segs[i].color + '" stroke-width="15" stroke-dasharray="' + drawLen.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"/>';
+    offset += segLen;
+  }
+  svg += '</svg>';
+  return svg;
+}
+</script>
+<script>document.addEventListener('DOMContentLoaded', function() { onTargetChange('AppService.Windows'); });</script>
+</div></body></html>
